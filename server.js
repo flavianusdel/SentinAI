@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { spawn } from 'child_process';
+import { spawn, exec } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -270,5 +270,21 @@ app.post('/api/run', (req, res) => {
 });
 
 app.listen(PORT, '127.0.0.1', () => {
-  console.log(`SentinAI local runner API listening on http://localhost:${PORT}`);
+  const url = `http://localhost:${PORT}`;
+  console.log(`SentinAI local runner API listening on ${url}`);
+
+  if (process.env.NO_OPEN === 'true') return;
+
+  const openCmd =
+    process.platform === 'win32'
+      ? `start "" "${url}"`
+      : process.platform === 'darwin'
+        ? `open "${url}"`
+        : `xdg-open "${url}"`;
+
+  exec(openCmd, (err) => {
+    if (err) {
+      console.warn(`Could not open browser automatically: ${err.message}`);
+    }
+  });
 });
