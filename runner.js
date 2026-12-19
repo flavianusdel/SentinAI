@@ -180,7 +180,7 @@ Test Data: ${Object.keys(testData).length > 0 ? JSON.stringify(testData) : 'None
 Thinking Reasoning: ${reasoning}
 What to Watch For: ${watchFor}
 Current Step: ${step}
-Expected Result (check strictly${isLastStep ? ' — final step' : ''}): ${expectedResult}
+Expected Result (check strictly${isLastStep ? ' - final step' : ''}): ${expectedResult}
 
 Current Page State:
 ${snapshot}
@@ -360,7 +360,7 @@ async function runTestSuite() {
         'Expected Result': expectedResult,
         'Actual Result': reply,
         'Run Status': 'Info',
-        Remarks: 'Answered capability question — no browser launched.',
+        Remarks: 'Answered capability question - no browser launched.',
         intent: 'about_agent',
         thinkingReasoning: '',
         watchFor: '',
@@ -383,7 +383,7 @@ async function runTestSuite() {
         'Expected Result': expectedResult,
         'Actual Result': `Rejected: ${reason}`,
         'Run Status': 'Rejected',
-        Remarks: 'Skipped — not a test scenario. Provide a target URL, steps, and expected result.',
+        Remarks: 'Skipped - not a test scenario. Provide a target URL, steps, and expected result.',
         intent: 'off_topic',
         thinkingReasoning: '',
         watchFor: '',

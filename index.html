@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SentinAI Test — Dual-Model AI Test Management</title>
+  <title>SentinAI Test - Dual-Model AI Test Management</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js via CDN -->
@@ -446,7 +446,7 @@
       <section id="view-docs" class="hidden space-y-6 max-w-5xl animate-fade-in">
         <div class="bg-gradient-to-br from-indigo-950/70 to-slate-900 border border-indigo-500/30 rounded-2xl p-6">
           <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Documentation</span>
-          <h2 class="text-xl font-bold text-white mt-2">SentinAI Test — Concept, Goals &amp; Architecture</h2>
+          <h2 class="text-xl font-bold text-white mt-2">SentinAI Test - Concept, Goals &amp; Architecture</h2>
           <p class="text-sm text-slate-300 mt-1.5 leading-relaxed">A local-first, dual-model AI test management workspace designed to replace brittle code-based test scripts with resilient, natural-language AI prompts.</p>
         </div>
 
@@ -470,7 +470,7 @@
           <div>
             <h3 class="text-sm font-bold text-white">Why AI Prompt Testing Beats Code-Based Automation</h3>
             <p class="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 mt-2 leading-relaxed">
-              <strong>Key Insight:</strong> Traditional automation with code requires <strong>high maintenance—especially when there is a UI revamp</strong>. When the DOM, layout, or entire component structure changes, brittle CSS/XPath selectors break across dozens of scripts and maintainers must manually inspect and update the whole codebase, which takes significant time and effort.
+              <strong>Key Insight:</strong> Traditional automation with code requires <strong>high maintenance - especially when there is a UI revamp</strong>. When the DOM, layout, or entire component structure changes, brittle CSS/XPath selectors break across dozens of scripts and maintainers must manually inspect and update the whole codebase, which takes significant time and effort.
             </p>
           </div>
           <div class="overflow-x-auto">
@@ -485,13 +485,13 @@
               <tbody class="divide-y divide-slate-800 text-slate-300">
                 <tr>
                   <td class="px-4 py-3 font-semibold text-white">UI Revamp Maintenance</td>
-                  <td class="px-4 py-3">High — structure changes break selectors; maintainers must rewrite whole scripts.</td>
-                  <td class="px-4 py-3">Low — intent is described in natural language and adapts smoothly to UI changes.</td>
+                  <td class="px-4 py-3">High - structure changes break selectors; maintainers must rewrite whole scripts.</td>
+                  <td class="px-4 py-3">Low - intent is described in natural language and adapts smoothly to UI changes.</td>
                 </tr>
                 <tr>
                   <td class="px-4 py-3 font-semibold text-white">Authoring Speed</td>
-                  <td class="px-4 py-3">Slow — requires writing, debugging, and reviewing test code.</td>
-                  <td class="px-4 py-3">Fast — prompt the scenario and let the Thinking Model structure the steps.</td>
+                  <td class="px-4 py-3">Slow - requires writing, debugging, and reviewing test code.</td>
+                  <td class="px-4 py-3">Fast - prompt the scenario and let the Thinking Model structure the steps.</td>
                 </tr>
                 <tr>
                   <td class="px-4 py-3 font-semibold text-white">Validation Reasoning</td>
@@ -713,6 +713,98 @@
     });
 
     const RUNNER_API = 'http://localhost:3001';
+    const API_BASE = 'http://localhost:3001/api/modules';
+
+    async function loadModuleItems(moduleName) {
+      const res = await fetch(`${API_BASE}/${moduleName}`);
+      if (!res.ok) throw new Error(`Failed to load ${moduleName}`);
+      const data = await res.json();
+      return data.items;
+    }
+
+    async function getModuleItem(moduleName, id) {
+      const res = await fetch(`${API_BASE}/${moduleName}/${encodeURIComponent(id)}`);
+      if (!res.ok) throw new Error('Item not found');
+      const data = await res.json();
+      return data.item;
+    }
+
+    async function updateModuleItem(moduleName, id, updates) {
+      const res = await fetch(`${API_BASE}/${moduleName}/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      if (!res.ok) throw new Error('Failed to save changes');
+      return res.json();
+    }
+
+    async function deleteModuleItem(moduleName, id, label = 'this item') {
+      if (!confirm(`Delete ${label}? This cannot be undone.`)) return false;
+
+      const res = await fetch(`${API_BASE}/${moduleName}/${encodeURIComponent(id)}`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('Failed to delete item');
+      return true;
+    }
+
+    // Render action buttons inside each table row or card
+    function renderModuleActions(moduleName, item) {
+      const safeId = String(item.id).replace(/'/g, "\\'");
+      const safeTitle = String(item.title || item.TCID || item.id).replace(/'/g, "\\'");
+      return `
+        <div class="flex items-center gap-2">
+          <button onclick="openModuleModal('${moduleName}', '${safeId}', true)"
+            class="px-2.5 py-1 text-xs rounded bg-slate-700 hover:bg-slate-600 text-slate-100">
+            View
+          </button>
+          <button onclick="openModuleModal('${moduleName}', '${safeId}', false)"
+            class="px-2.5 py-1 text-xs rounded bg-indigo-600 hover:bg-indigo-500 text-white">
+            Edit
+          </button>
+          <button onclick="handleDeleteModule('${moduleName}', '${safeId}', '${safeTitle}')"
+            class="px-2.5 py-1 text-xs rounded bg-rose-600 hover:bg-rose-500 text-white">
+            Delete
+          </button>
+        </div>
+      `;
+    }
+
+    async function handleDeleteModule(moduleName, id, title) {
+      const deleted = await deleteModuleItem(moduleName, id, `"${title}"`);
+      if (deleted) {
+        // Re-render your active module view after deletion
+        await refreshCurrentModule(moduleName);
+      }
+    }
+
+    async function openModuleModal(moduleName, id, readOnly = false) {
+      const item = await getModuleItem(moduleName, id);
+      const modal = document.getElementById('module-editor-modal');
+      const titleEl = document.getElementById('module-editor-title');
+      const jsonEl = document.getElementById('module-editor-json');
+      const saveBtn = document.getElementById('module-editor-save');
+
+      titleEl.textContent = `${readOnly ? 'View' : 'Edit'} ${moduleName} - ${item.TCID || item.title || item.id}`;
+      jsonEl.value = JSON.stringify(item, null, 2);
+      jsonEl.readOnly = readOnly;
+      saveBtn.classList.toggle('hidden', readOnly);
+
+      saveBtn.onclick = async () => {
+        try {
+          const updated = JSON.parse(jsonEl.value);
+          await updateModuleItem(moduleName, id, updated);
+          modal.classList.add('hidden');
+          await refreshCurrentModule(moduleName);
+        } catch (err) {
+          alert(`Invalid JSON or save error: ${err.message}`);
+        }
+      };
+
+      modal.classList.remove('hidden');
+    }
+
 
     async function runViaLocalRunner({ url, prompt, csvContent, testData, headless = false }) {
       const res = await fetch(`${RUNNER_API}/api/run`, {
@@ -1424,5 +1516,24 @@
       openFolderModal();
     });
   </script>
+
+  <div id="module-editor-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-2xl rounded-xl bg-slate-900 border border-slate-700 p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="module-editor-title" class="text-sm font-semibold text-slate-100">Edit Item</h3>
+        <button onclick="document.getElementById('module-editor-modal').classList.add('hidden')"
+          class="text-slate-400 hover:text-white text-sm">Close</button>
+      </div>
+      <textarea id="module-editor-json" rows="14"
+        class="w-full rounded-lg bg-slate-950 border border-slate-700 p-3 font-mono text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"></textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="document.getElementById('module-editor-modal').classList.add('hidden')"
+          class="px-3 py-1.5 text-xs rounded bg-slate-700 hover:bg-slate-600 text-slate-200">Cancel</button>
+        <button id="module-editor-save"
+          class="px-3 py-1.5 text-xs rounded bg-indigo-600 hover:bg-indigo-500 text-white">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
