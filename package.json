@@ -1,0 +1,30 @@
+{
+  "name": "sentinai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flavianusdel/SentinAI.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/flavianusdel/SentinAI/issues"
+  },
+  "homepage": "https://github.com/flavianusdel/SentinAI#readme",
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "cors": "^2.8.6",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "latest": "^0.2.0",
+    "playwright": "^1.66.1"
+  }
+}

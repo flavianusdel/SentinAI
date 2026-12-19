@@ -712,6 +712,30 @@
       }
     });
 
+    const RUNNER_API = 'http://localhost:3001';
+
+    async function runViaLocalRunner({ url, prompt, csvContent, testData, headless = false }) {
+      const res = await fetch(`${RUNNER_API}/api/run`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, prompt, csvContent, testData, headless })
+      });
+
+      const payload = await res.json();
+      if (!res.ok || !payload.ok) {
+        throw new Error(payload.error || 'Runner request failed');
+      }
+      return payload; // { summaryFile, summary, logs }
+    }
+
+    // Example: ad-hoc prompt from the Agent Task textarea
+    // const result = await runViaLocalRunner({
+    //   url: 'https://www.demoblaze.com/',
+    //   prompt: document.getElementById('agent-prompt-input').value
+    // });
+    // console.log(result.summary.results);
+
+
     let state = loadLocalCache();
     let dirHandle = null;
     let currentView = 'dashboard';

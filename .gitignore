@@ -1,0 +1,29 @@
+# Dependencies & Deployment
+node_modules/
+.vercel
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Generated SentinAI test outputs
+test-summary-*.json
+test-results-*.csv
+
+# Sensitive/local test data & credentials (remove if you only use dummy data)
+test-data.json
+
+# Playwright artifacts
+playwright-report/
+test-results/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
