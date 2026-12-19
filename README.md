@@ -26,9 +26,3 @@ An AI-powered test management tool that uses a **dual-model architecture**—one
 2. Open `index.html` in a modern Chromium-based browser (recommended for local folder sync via the File System Access API).
 3. When prompted, select a local folder for saving and reading `sentinai-data.json` (or use **Import/Export JSON**).
 4. Open **AI Model Settings** to configure your API provider and keys.
-
-### Deploy to Vercel
-- Connect this repository to Vercel with default static settings (**Framework Preset:** Other, **Build Command:** blank, **Output Directory:** `.`).
-- Pushing to `main` automatically triggers a production deployment.
-
-> **Security Note:** Never commit
