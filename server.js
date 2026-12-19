@@ -8,14 +8,17 @@ import os from 'os';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+const REPORTS_DIR = path.join(process.cwd(), 'reports');
+fs.mkdirSync(REPORTS_DIR, { recursive: true });
+
 const DATA_FILE = path.join(process.cwd(), 'sentinai-data.json');
 const ALLOWED_MODULES = new Set(['testCases', 'testSuites', 'automations']);
 
-// Allow requests from local files, localhost, or your Vercel deployment
 app.use(cors());
 app.use(express.json({ limit: '5mb' }));
+app.use(express.static(path.join(process.cwd(), 'public')));
 
-// Track the active run so concurrent requests don't collide on browser windows
 let isRunning = false;
 
 function readDataStore() {
@@ -40,31 +43,107 @@ function writeDataStore(data) {
 function validateModule(req, res) {
   const { module } = req.params;
   if (!ALLOWED_MODULES.has(module)) {
-    res.status(400).json({ error: `Invalid module "${module}". Use testCases, testSuites, or automations.` });
+    res.status(400).json({
+      error: `Invalid module "${module}". Use testCases, testSuites, or automations.`
+    });
     return null;
   }
   return module;
 }
 
-// Health check so the frontend can show "Runner Connected / Offline"
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,
     busy: isRunning,
     thinkingModel: process.env.GEMINI_THINKING_MODEL || 'gemini-3.5-flash-lite',
-    executionModel: process.env.GEMINI_EXECUTION_MODEL || 'gemini-3.8-flash'
+    executionModel: process.env.GEMINI_EXECUTION_MODEL || 'gemini-3.8-flash',
+    reportsDir: REPORTS_DIR
   });
 });
 
-// List previously generated summary files (newest first)
+app.get('/api/modules/:module', (req, res) => {
+  const module = validateModule(req, res);
+  if (!module) return;
+
+  const store = readDataStore();
+  res.json({ module, items: store[module] });
+});
+
+app.get('/api/modules/:module/:id', (req, res) => {
+  const module = validateModule(req, res);
+  if (!module) return;
+
+  const store = readDataStore();
+  const item = store[module].find((entry) => String(entry.id) === String(req.params.id));
+  if (!item) return res.status(404).json({ error: 'Item not found.' });
+
+  res.json({ module, item });
+});
+
+app.post('/api/modules/:module', (req, res) => {
+  const module = validateModule(req, res);
+  if (!module) return;
+
+  const store = readDataStore();
+  const now = new Date().toISOString();
+  const newItem = {
+    ...req.body,
+    id: req.body?.id || `${module}-${Date.now()}`,
+    createdAt: req.body?.createdAt || now,
+    updatedAt: now
+  };
+
+  store[module].push(newItem);
+  writeDataStore(store);
+  res.status(201).json({ ok: true, module, item: newItem });
+});
+
+app.put('/api/modules/:module/:id', (req, res) => {
+  const module = validateModule(req, res);
+  if (!module) return;
+
+  const store = readDataStore();
+  const index = store[module].findIndex((entry) => String(entry.id) === String(req.params.id));
+  if (index === -1) return res.status(404).json({ error: 'Item not found.' });
+
+  const updatedItem = {
+    ...store[module][index],
+    ...req.body,
+    id: store[module][index].id,
+    updatedAt: new Date().toISOString()
+  };
+
+  store[module][index] = updatedItem;
+  writeDataStore(store);
+  res.json({ ok: true, module, item: updatedItem });
+});
+
+app.delete('/api/modules/:module/:id', (req, res) => {
+  const module = validateModule(req, res);
+  if (!module) return;
+
+  const store = readDataStore();
+  const before = store[module].length;
+  store[module] = store[module].filter((entry) => String(entry.id) !== String(req.params.id));
+
+  if (store[module].length === before) {
+    return res.status(404).json({ error: 'Item not found.' });
+  }
+
+  writeDataStore(store);
+  res.json({ ok: true, module, deletedId: req.params.id });
+});
+
 app.get('/api/summaries', (req, res) => {
+  fs.mkdirSync(REPORTS_DIR, { recursive: true });
   const files = fs
-    .readdirSync('.')
+    .readdirSync(REPORTS_DIR)
     .filter((f) => /^test-summary-\d+\.json$/.test(f))
     .sort()
     .reverse()
     .map((file) => {
-      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const filePath = path.join(REPORTS_DIR, file);
+      const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
       return {
         file,
         targetUrl: data.targetUrl,
@@ -79,20 +158,23 @@ app.get('/api/summaries', (req, res) => {
   res.json({ summaries: files });
 });
 
-// Read a specific summary JSON
 app.get('/api/summaries/:file', (req, res) => {
-  const fileName = path.basename(req.params.file); // prevent path traversal
-  if (!/^test-summary-\d+\.json$/.test(fileName) || !fs.existsSync(fileName)) {
+  const fileName = path.basename(req.params.file);
+  const filePath = path.join(REPORTS_DIR, fileName);
+
+  if (!/^test-summary-\d+\.json$/.test(fileName) || !fs.existsSync(filePath)) {
     return res.status(404).json({ error: 'Summary file not found.' });
   }
-  const data = JSON.parse(fs.readFileSync(fileName, 'utf8'));
+
+  const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   res.json(data);
 });
 
-// Trigger runner.js with either a prompt or raw CSV text
 app.post('/api/run', (req, res) => {
   if (isRunning) {
-    return res.status(409).json({ error: 'A test run is already in progress. Wait for it to finish.' });
+    return res.status(409).json({
+      error: 'A test run is already in progress. Wait for it to finish.'
+    });
   }
 
   const { url = '', prompt = '', csvContent = '', testData = null, headless = false } = req.body || {};
@@ -145,7 +227,6 @@ app.post('/api/run', (req, res) => {
   child.on('close', (code) => {
     isRunning = false;
 
-    // Clean up temporary CSV / test-data files
     for (const f of tempFiles) {
       try {
         fs.unlinkSync(f);
@@ -154,17 +235,20 @@ app.post('/api/run', (req, res) => {
       }
     }
 
-    // Locate the summary JSON generated during this run
+    fs.mkdirSync(REPORTS_DIR, { recursive: true });
     const latestSummaryFile = fs
-      .readdirSync('.')
+      .readdirSync(REPORTS_DIR)
       .filter((f) => /^test-summary-\d+\.json$/.test(f))
       .map((f) => ({ f, ts: Number(f.match(/(\d+)/)[1]) }))
       .filter((item) => item.ts >= startedAt - 2000)
       .sort((a, b) => b.ts - a.ts)[0]?.f;
 
     let summary = null;
-    if (latestSummaryFile && fs.existsSync(latestSummaryFile)) {
-      summary = JSON.parse(fs.readFileSync(latestSummaryFile, 'utf8'));
+    if (latestSummaryFile) {
+      const summaryPath = path.join(REPORTS_DIR, latestSummaryFile);
+      if (fs.existsSync(summaryPath)) {
+        summary = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));
+      }
     }
 
     if (code !== 0 && !summary) {
@@ -187,82 +271,4 @@ app.post('/api/run', (req, res) => {
 
 app.listen(PORT, '127.0.0.1', () => {
   console.log(`SentinAI local runner API listening on http://localhost:${PORT}`);
-});
-
-// READ all items in a module
-app.get('/api/modules/:module', (req, res) => {
-  const module = validateModule(req, res);
-  if (!module) return;
-
-  const store = readDataStore();
-  res.json({ module, items: store[module] });
-});
-
-// READ a single item by ID
-app.get('/api/modules/:module/:id', (req, res) => {
-  const module = validateModule(req, res);
-  if (!module) return;
-
-  const store = readDataStore();
-  const item = store[module].find((entry) => String(entry.id) === String(req.params.id));
-  if (!item) return res.status(404).json({ error: 'Item not found.' });
-
-  res.json({ module, item });
-});
-
-// CREATE a new item
-app.post('/api/modules/:module', (req, res) => {
-  const module = validateModule(req, res);
-  if (!module) return;
-
-  const store = readDataStore();
-  const now = new Date().toISOString();
-  const newItem = {
-    ...req.body,
-    id: req.body?.id || `${module}-${Date.now()}`,
-    createdAt: req.body?.createdAt || now,
-    updatedAt: now
-  };
-
-  store[module].push(newItem);
-  writeDataStore(store);
-  res.status(201).json({ ok: true, module, item: newItem });
-});
-
-// EDIT (update) an existing item by ID
-app.put('/api/modules/:module/:id', (req, res) => {
-  const module = validateModule(req, res);
-  if (!module) return;
-
-  const store = readDataStore();
-  const index = store[module].findIndex((entry) => String(entry.id) === String(req.params.id));
-  if (index === -1) return res.status(404).json({ error: 'Item not found.' });
-
-  const updatedItem = {
-    ...store[module][index],
-    ...req.body,
-    id: store[module][index].id, // preserve original ID
-    updatedAt: new Date().toISOString()
-  };
-
-  store[module][index] = updatedItem;
-  writeDataStore(store);
-  res.json({ ok: true, module, item: updatedItem });
-});
-
-// DELETE an item by ID
-app.delete('/api/modules/:module/:id', (req, res) => {
-  const module = validateModule(req, res);
-  if (!module) return;
-
-  const store = readDataStore();
-  const before = store[module].length;
-  store[module] = store[module].filter((entry) => String(entry.id) !== String(req.params.id));
-
-  if (store[module].length === before) {
-    return res.status(404).json({ error: 'Item not found.' });
-  }
-
-  writeDataStore(store);
-  res.json({ ok: true, module, deletedId: req.params.id });
 });

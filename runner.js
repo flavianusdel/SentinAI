@@ -3,6 +3,10 @@ import { chromium } from 'playwright';
 import { GoogleGenAI } from '@google/genai';
 import fs from 'fs';
 import { parse } from 'csv-parse/sync';
+import path from 'path';
+
+const REPORTS_DIR = path.join(process.cwd(), 'reports');
+fs.mkdirSync(REPORTS_DIR, { recursive: true });
 
 // ---- CLI Flag Parser (--url, --prompt, --csv, --data, --headless) ----
 function parseArgs(argv) {
@@ -109,9 +113,34 @@ async function getPageSnapshot(page, dialogs) {
   return `URL: ${url}\nTitle: ${title}\nRecent Alert Dialogs: ${alertText}\nARIA Snapshot:\n${aria.slice(0, 12000)}`;
 }
 
+async function generateWithRetry(params, maxRetries = 3, timeoutMs = 30000) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      console.log(`  Calling ${params.model} (attempt ${attempt}/${maxRetries})...`);
+      return await Promise.race([
+        ai.models.generateContent(params),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(`Timeout after ${timeoutMs}ms`)), timeoutMs)
+        )
+      ]);
+    } catch (err) {
+      const msg = String(err?.message || '');
+      const isTransient =
+        msg.includes('503') ||
+        msg.includes('UNAVAILABLE') ||
+        msg.includes('429') ||
+        msg.includes('Timeout');
+      if (!isTransient || attempt === maxRetries) throw err;
+      const delayMs = 1500 * Math.pow(2, attempt - 1);
+      console.log(`  Transient error (${attempt}/${maxRetries}), retrying in ${delayMs}ms...`);
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+}
+
 // Phase 1: Thinking Model classifies intent ("test_scenario" | "about_agent" | "off_topic") and plans valid tests
 async function generateTestPlan({ tcid, title, precondition, steps, expectedResult, testData, rawPrompt }) {
-  const response = await ai.models.generateContent({
+  const response = await generateWithRetry({
     model: THINKING_MODEL,
     contents: `
 Target URL: ${TARGET_URL || 'Not provided'}
@@ -188,7 +217,7 @@ ${snapshot}
 
   let plan;
   try {
-    const response = await ai.models.generateContent({
+    const response = await generateWithRetry({
       model: EXECUTION_MODEL,
       contents: prompt,
       config: {
@@ -241,7 +270,7 @@ ${snapshot}
     // Final strict Expected Result verification
     if (isLastStep && expectedResult) {
       const afterSnapshot = await getPageSnapshot(page, dialogs);
-      const verifyRes = await ai.models.generateContent({
+      const verifyRes = await generateWithRetry({
         model: EXECUTION_MODEL,
         contents: `Expected Result: ${expectedResult}\nWatch For: ${watchFor}\n\nPage State After Final Step:\n${afterSnapshot}\n\nReturn JSON only: { "passed": true|false, "reason": "what matched or failed" }`,
         config: {
@@ -506,11 +535,9 @@ async function runTestSuite() {
     await browser.close();
   }
 
-  // Save JSON summary
-  const jsonFile = `test-summary-${timestamp}.json`;
+  const jsonFile = path.join(REPORTS_DIR, `test-summary-${timestamp}.json`);
   fs.writeFileSync(jsonFile, JSON.stringify(summary, null, 2));
 
-  // Save CSV matching exact TC Template columns for Google Sheets re-import
   const headers = [
     'TCID',
     'Test Title - Description',
@@ -525,7 +552,7 @@ async function runTestSuite() {
     headers.map(csvEscape).join(','),
     ...summary.results.map((r) => headers.map((h) => csvEscape(r[h])).join(','))
   ];
-  const csvFile = `test-results-${timestamp}.csv`;
+  const csvFile = path.join(REPORTS_DIR, `test-results-${timestamp}.csv`);
   fs.writeFileSync(csvFile, csvLines.join('\n'), 'utf8');
 
   console.log(

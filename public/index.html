@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinAI Test - Dual-Model AI Test Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 p-6">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-xl font-bold text-white">SentinAI Test</h1>
+        <p class="text-xs text-slate-400">Dual-Model AI QA Runner and Test Management</p>
+      </div>
+      <span id="runner-status-badge" class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300">
+        Checking server...
+      </span>
+    </header>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+      <h2 class="text-sm font-semibold">Live Playwright Runner and Reports</h2>
+      <div class="grid gap-2 sm:grid-cols-4">
+        <input id="runner-url-input" type="url" placeholder="https://www.demoblaze.com/"
+          class="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none" />
+        <input id="runner-prompt-input" type="text" placeholder="Describe what to test..."
+          class="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none" />
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="runner-run-btn" type="button"
+          class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white">
+          Run in Browser
+        </button>
+        <button id="runner-refresh-btn" type="button"
+          class="rounded-lg bg-slate-700 hover:bg-slate-600 px-3 py-1.5 text-xs text-slate-100">
+          Refresh Reports
+        </button>
+        <select id="runner-report-select"
+          class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"></select>
+      </div>
+      <pre id="runner-output"
+        class="max-h-72 overflow-auto rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs text-slate-200 whitespace-pre-wrap">No report loaded yet.</pre>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button data-module-tab="testCases" type="button"
+            class="px-3 py-1.5 text-xs rounded-lg bg-indigo-600 text-white">Test Cases</button>
+          <button data-module-tab="testSuites" type="button"
+            class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">Test Suites</button>
+          <button data-module-tab="automations" type="button"
+            class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">Automations</button>
+        </div>
+        <button id="module-add-btn" type="button"
+          class="px-3 py-1.5 text-xs rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white">
+          + New Item
+        </button>
+      </div>
+      <div id="module-list" class="space-y-2"></div>
+    </section>
+  </div>
+
+  <div id="module-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div class="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="module-modal-title" class="text-sm font-semibold text-white">Edit Item</h3>
+        <button data-close-modal type="button" class="text-xs text-slate-400 hover:text-white">Close</button>
+      </div>
+      <form id="module-modal-form" class="space-y-3"></form>
+      <div class="flex justify-end gap-2">
+        <button data-close-modal type="button"
+          class="px-3 py-1.5 text-xs rounded bg-slate-700 hover:bg-slate-600 text-slate-200">Cancel</button>
+        <button id="module-modal-save" type="button"
+          class="px-3 py-1.5 text-xs rounded bg-indigo-600 hover:bg-indigo-500 text-white">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
