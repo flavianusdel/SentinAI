@@ -1,4 +1,3 @@
-@"
 # SentinAI Test
 
 An AI-powered test management tool that uses a **dual-model architecture**—one model to plan and reason about test scenarios, and another to execute and validate them—packaged as a lightweight single-file web app.
