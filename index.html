@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinAI Test — Dual-Model AI Test Management</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .animate-pulse-dot { animation: pulseDot 1.5s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased overflow-hidden h-screen flex">
+
+  <!-- MOBILE SIDEBAR BACKDROP -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+  <!-- LEFT SIDEBAR -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-slate-900 border-r border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+    <!-- Brand -->
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <div>
+          <span class="font-bold text-white tracking-tight">SentinAI</span>
+          <span class="text-[10px] uppercase tracking-wider font-semibold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-1.5 py-0.5 rounded ml-1">Test</span>
+        </div>
+      </div>
+      <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Active Project / Space Switcher -->
+    <div class="px-3 pt-4 pb-3 border-b border-slate-800/80 space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Active Project / Space</span>
+        <button onclick="openProjectModal()" class="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300">+ New</button>
+      </div>
+      <select id="project-switcher" onchange="switchProject(this.value)" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+        <option value="">No project created</option>
+      </select>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </button>
+
+      <button onclick="navigate('agent')" data-nav="agent" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          <span>Agent Task</span>
+        </span>
+        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">AI</span>
+      </button>
+
+      <!-- Test Menu (Expandable) -->
+      <div class="pt-0.5">
+        <button onclick="toggleTestSubmenu()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.69 18.2A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.71-2.8L14 9.31V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>
+            <span>Test</span>
+          </span>
+          <svg id="test-submenu-chevron" class="w-4 h-4 text-slate-500 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="test-submenu" class="mt-1 pl-4 space-y-0.5 border-l border-slate-800 ml-5">
+          <button onclick="navigate('test', 'cases')" data-subnav="cases" class="subnav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60">
+            <span>Test Cases</span>
+            <span id="sidebar-cases-count" class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+          <button onclick="navigate('test', 'suites')" data-subnav="suites" class="subnav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60">
+            <span>Test Suites</span>
+            <span id="sidebar-suites-count" class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+          <button onclick="navigate('test', 'automation')" data-subnav="automation" class="subnav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60">
+            <span>Automation</span>
+            <span id="sidebar-auto-count" class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full">0</span>
+          </button>
+        </div>
+      </div>
+
+      <button onclick="navigate('projects')" data-nav="projects" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+        <span class="flex items-center gap-3">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+          <span>Projects &amp; Spaces</span>
+        </span>
+        <span id="sidebar-todos-count" class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+
+      <button onclick="navigate('docs')" data-nav="docs" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-slate-300 hover:bg-slate-800 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Documentation</span>
+      </button>
+    </nav>
+
+    <!-- Bottom Local Storage & AI Settings -->
+    <div class="p-3 border-t border-slate-800 space-y-2">
+      <!-- Local Storage Folder Widget -->
+      <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <span id="folder-status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Local Folder
+          </span>
+          <span id="folder-mode-badge" class="text-[9px] font-mono text-slate-500">Not set</span>
+        </div>
+        <div id="folder-status-text" class="text-[11px] text-slate-300 truncate font-mono">Not connected</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="openFolderModal()" class="col-span-2 px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-200 text-[11px] font-semibold transition-colors">Set / Manage Folder</button>
+          <button onclick="reloadFromLocalFolder()" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-medium">Reload</button>
+          <button onclick="saveToLocalFolder(true)" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-medium">Save Now</button>
+        </div>
+      </div>
+
+      <!-- AI Model Settings -->
+      <button onclick="openModelModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors">
+        <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="20" y1="21" y2="21"/><line x1="4" x2="20" y1="14" y2="14"/><line x1="4" x2="20" y1="7" y2="7"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="14" r="2"/><circle cx="10" cy="21" r="2"/></svg>
+        <span>AI Model Settings</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    <!-- TOP BAR -->
+    <header class="h-16 bg-slate-900/80 backdrop-blur border-b border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-4 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg text-slate-400 hover:bg-slate-800">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+        </button>
+        <div class="min-w-0">
+          <h1 id="topbar-title" class="text-base sm:text-lg font-bold text-white truncate">Dashboard</h1>
+          <p id="topbar-subtitle" class="text-xs text-slate-400 hidden sm:block truncate">Overview of your active project's test cases, suites &amp; progress</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button onclick="openModelModal()" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] transition-colors">
+          <span class="text-amber-300 font-medium" id="badge-thinking-model">Thinking: Gemini 3.5 Flash-Lite (Minimal)</span>
+          <span class="text-slate-500">→</span>
+          <span class="text-indigo-300 font-medium" id="badge-exec-model">Exec: Gemini 3.8 Flash (Medium)</span>
+        </button>
+        <button onclick="startNewAgentTask()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-colors">
+          <span>+ New Agent Task</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6">
+
+      <!-- ==================== 1. DASHBOARD ==================== -->
+      <section id="view-dashboard" class="space-y-6 animate-fade-in">
+        <!-- Empty Project Notice -->
+        <div id="dashboard-no-project" class="hidden rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 p-8 text-center">
+          <h2 class="text-base font-bold text-white">Welcome to SentinAI Test</h2>
+          <p class="text-xs text-slate-400 max-w-md mx-auto mt-1">Your workspace starts completely clean. Connect a local save folder or create your first Project / Space to begin prompting AI tests.</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+            <button onclick="openFolderModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white">Select Local Folder</button>
+            <button onclick="openProjectModal()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">+ Create First Project</button>
+          </div>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Test Cases</div>
+            <div id="kpi-total-cases" class="text-2xl font-bold text-white mt-2">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Test Suites</div>
+            <div id="kpi-total-suites" class="text-2xl font-bold text-white mt-2">0</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Automations</div>
+            <div id="kpi-total-jobs" class="text-2xl font-bold text-white mt-2">0</div>
+            <div class="text-[10px] text-slate-500 mt-0.5"><span id="kpi-active-jobs">0</span> active</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pass Rate</div>
+            <div id="kpi-pass-rate" class="text-2xl font-bold text-emerald-400 mt-2">0%</div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+              <div id="kpi-pass-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 col-span-2 lg:col-span-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Open To-Dos</div>
+            <div id="kpi-open-todos" class="text-2xl font-bold text-amber-400 mt-2">0</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <h2 class="text-sm font-bold text-white">Execution Status Distribution</h2>
+            <p class="text-xs text-slate-400 mb-4">Passed vs. Failed test cases in active project</p>
+            <div class="h-56 relative">
+              <canvas id="statusChart"></canvas>
+              <div id="statusChart-empty" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500 bg-slate-900/90 rounded-lg">No test cases yet</div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <h2 class="text-sm font-bold text-white">Recent Pass Rate Trend</h2>
+            <p class="text-xs text-slate-400 mb-4">Recorded execution runs in active project</p>
+            <div class="h-56 relative">
+              <canvas id="trendChart"></canvas>
+              <div id="trendChart-empty" class="absolute inset-0 flex items-center justify-center text-xs text-slate-500 bg-slate-900/90 rounded-lg">No execution runs recorded yet</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Runs Table -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Recent Executions</h2>
+            <button onclick="navigate('test', 'cases')" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">View Test Cases →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                <tr>
+                  <th class="px-5 py-3">Scenario / Job</th>
+                  <th class="px-4 py-3">Source</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Duration</th>
+                  <th class="px-5 py-3 text-right">Time</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-runs" class="divide-y divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. AGENT TASK ==================== -->
+      <section id="view-agent" class="hidden h-full animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[580px]">
+          <!-- Left Chat -->
+          <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
+              <div>
+                <h2 class="text-xs font-bold text-white">Agent Conversation</h2>
+                <p class="text-[10px] text-slate-400">Active Project: <span id="agent-active-project" class="text-indigo-300 font-semibold">None</span></p>
+              </div>
+              <button onclick="resetAgentWorkspace()" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded hover:bg-slate-800">Reset</button>
+            </div>
+            <div id="agent-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 text-xs"></div>
+            <div id="agent-quick-replies" class="px-4 pb-2 flex flex-wrap gap-1.5 empty:hidden"></div>
+            <div id="agent-starter-prompts" class="px-4 pb-3 space-y-1.5">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Example Prompts</p>
+              <button onclick="sendAgentPrompt('Verify checkout flow with voucher applied')" class="w-full text-left px-3 py-2 rounded-lg border border-slate-800 hover:border-indigo-500/50 bg-slate-950/50 text-xs text-slate-300 transition-colors">Verify checkout flow with voucher applied</button>
+              <button onclick="sendAgentPrompt('Test user login with invalid 2FA code')" class="w-full text-left px-3 py-2 rounded-lg border border-slate-800 hover:border-indigo-500/50 bg-slate-950/50 text-xs text-slate-300 transition-colors">Test user login with invalid 2FA code</button>
+            </div>
+            <form onsubmit="handleAgentFormSubmit(event)" class="p-3 border-t border-slate-800 bg-slate-950/50 flex items-center gap-2">
+              <input id="agent-input" type="text" placeholder="Describe your test scenario..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" autocomplete="off" />
+              <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Send</button>
+            </form>
+          </div>
+
+          <!-- Right Inspector -->
+          <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl flex flex-col overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/40">
+              <div>
+                <h2 class="text-xs font-bold text-white">Dual-Model Inspector</h2>
+                <p class="text-[10px] text-slate-400">Phase 1 (Thinking) → Phase 2 (Execution)</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="agent-status-badge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Idle</span>
+                <button id="save-to-cases-btn" onclick="saveAgentTestToCases()" disabled class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-semibold transition-colors">Save to Test Cases</button>
+              </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+              <div id="inspector-empty" class="h-full flex flex-col items-center justify-center text-center py-16">
+                <div class="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mb-3">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                </div>
+                <p class="text-sm font-semibold text-slate-200">Awaiting Scenario Prompt</p>
+                <p class="text-xs text-slate-500 max-w-sm mt-1">Once you clarify your scenario, the Thinking Model plans the strategy and hands it to the Execution Model.</p>
+              </div>
+
+              <div id="phase-thinking-card" class="hidden rounded-xl border border-amber-500/30 bg-amber-500/5 overflow-hidden">
+                <div class="px-4 py-2.5 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-300">Phase 1: Thinking Model</span>
+                  <span id="phase1-status" class="text-[10px] font-mono text-amber-200">Thinking...</span>
+                </div>
+                <div id="phase1-content" class="p-4 text-xs text-slate-300 space-y-2"></div>
+              </div>
+
+              <div id="phase-exec-card" class="hidden rounded-xl border border-indigo-500/30 bg-indigo-500/5 overflow-hidden">
+                <div class="px-4 py-2.5 bg-indigo-500/10 border-b border-indigo-500/20 flex items-center justify-between">
+                  <span class="text-xs font-bold text-indigo-300">Phase 2: Execution Model</span>
+                  <span id="phase2-status" class="text-[10px] font-mono text-indigo-200">Pending</span>
+                </div>
+                <div id="phase2-steps" class="p-4 space-y-2 font-mono text-[11px]"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. TEST MENU ==================== -->
+      <section id="view-test" class="hidden space-y-4 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 p-1 rounded-lg">
+            <button onclick="navigate('test', 'cases')" data-tab="cases" class="test-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold">Test Cases</button>
+            <button onclick="navigate('test', 'suites')" data-tab="suites" class="test-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold">Test Suites</button>
+            <button onclick="navigate('test', 'automation')" data-tab="automation" class="test-tab-btn px-3.5 py-1.5 rounded-md text-xs font-semibold">Automation</button>
+          </div>
+          <div id="test-header-actions" class="flex items-center gap-2"></div>
+        </div>
+
+        <!-- 3A. Test Cases -->
+        <div id="test-tab-cases" class="space-y-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <input id="cases-search" oninput="renderTestCases()" type="text" placeholder="Search test cases..." class="flex-1 min-w-[200px] max-w-md bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+            <select id="cases-filter-status" onchange="renderTestCases()" class="bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300">
+              <option value="all">All Statuses</option>
+              <option value="passed">Passed</option>
+              <option value="failed">Failed</option>
+              <option value="draft">Draft</option>
+            </select>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                  <tr>
+                    <th class="px-5 py-3">Test Case</th>
+                    <th class="px-4 py-3">Tags</th>
+                    <th class="px-4 py-3">Models</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="test-cases-tbody" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3B. Test Suites -->
+        <div id="test-tab-suites" class="hidden">
+          <div id="test-suites-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- 3C. Automation -->
+        <div id="test-tab-automation" class="hidden">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] border-b border-slate-800">
+                  <tr>
+                    <th class="px-5 py-3">Job Name</th>
+                    <th class="px-4 py-3">Target Suite</th>
+                    <th class="px-4 py-3">Schedule</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="automation-tbody" class="divide-y divide-slate-800/80"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. PROJECTS & SPACES + TO-DO LIST ==================== -->
+      <section id="view-projects" class="hidden space-y-6 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Projects &amp; Spaces</h2>
+            <p class="text-xs text-slate-400">Separate test projects and track QA tasks with the per-project To-Do List</p>
+          </div>
+          <button onclick="openProjectModal()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+ New Project</button>
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+
+        <!-- Per-Project To-Do List -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">QA To-Do List</h3>
+              <p class="text-xs text-slate-400">Scoped to: <span id="todo-active-project-name" class="text-indigo-300 font-semibold">None</span></p>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 p-1 rounded-lg text-[11px]">
+              <button onclick="setTodoFilter('all')" data-todo-filter="all" class="todo-filter-btn px-2.5 py-1 rounded font-semibold">All</button>
+              <button onclick="setTodoFilter('active')" data-todo-filter="active" class="todo-filter-btn px-2.5 py-1 rounded font-semibold">Active</button>
+              <button onclick="setTodoFilter('completed')" data-todo-filter="completed" class="todo-filter-btn px-2.5 py-1 rounded font-semibold">Completed</button>
+            </div>
+          </div>
+
+          <form onsubmit="addTodo(event)" class="p-4 border-b border-slate-800 bg-slate-950/40 flex flex-wrap items-center gap-2">
+            <input id="todo-input" type="text" placeholder="Add a QA task (e.g., Verify payment webhook after UI revamp)..." class="flex-1 min-w-[200px] bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+            <select id="todo-priority" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200">
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <input id="todo-category" type="text" placeholder="Category (e.g., UI Review)" class="w-36 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+            <button type="submit" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Add Task</button>
+          </form>
+
+          <div id="todo-list-container" class="divide-y divide-slate-800/80"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. DOCUMENTATION ==================== -->
+      <section id="view-docs" class="hidden space-y-6 max-w-5xl animate-fade-in">
+        <div class="bg-gradient-to-br from-indigo-950/70 to-slate-900 border border-indigo-500/30 rounded-2xl p-6">
+          <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Documentation</span>
+          <h2 class="text-xl font-bold text-white mt-2">SentinAI Test — Concept, Goals &amp; Architecture</h2>
+          <p class="text-sm text-slate-300 mt-1.5 leading-relaxed">A local-first, dual-model AI test management workspace designed to replace brittle code-based test scripts with resilient, natural-language AI prompts.</p>
+        </div>
+
+        <!-- Goal & Dual-Model Architecture -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2">
+            <h3 class="text-sm font-bold text-white">App Goal</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Democratize and accelerate QA testing by letting engineers and product teams describe test scenarios in plain English, keep every test asset portable inside a <strong>local folder</strong>, and organize workflows cleanly across separate <strong>Projects &amp; Spaces</strong>.</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-2">
+            <h3 class="text-sm font-bold text-white">Dual-Model AI Architecture</h3>
+            <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+              <li><span class="text-amber-300 font-semibold">Thinking Model</span> (<code class="font-mono text-[11px] bg-slate-800 px-1 rounded">Gemini 3.5 Flash-Lite • Minimal</code>): Clarifies requirements, identifies edge cases, and designs the test plan.</li>
+              <li><span class="text-indigo-300 font-semibold">Execution Model</span> (<code class="font-mono text-[11px] bg-slate-800 px-1 rounded">Gemini 3.8 Flash • Medium</code>): Receives the plan, runs step-by-step validations, and returns human-readable reasoning.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Why AI Prompt Testing Beats Code-Based Automation -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div>
+            <h3 class="text-sm font-bold text-white">Why AI Prompt Testing Beats Code-Based Automation</h3>
+            <p class="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 mt-2 leading-relaxed">
+              <strong>Key Insight:</strong> Traditional automation with code requires <strong>high maintenance—especially when there is a UI revamp</strong>. When the DOM, layout, or entire component structure changes, brittle CSS/XPath selectors break across dozens of scripts and maintainers must manually inspect and update the whole codebase, which takes significant time and effort.
+            </p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-800 rounded-lg overflow-hidden">
+              <thead class="bg-slate-950 text-slate-400 uppercase text-[10px]">
+                <tr>
+                  <th class="px-4 py-3 border-b border-slate-800">Criteria</th>
+                  <th class="px-4 py-3 border-b border-slate-800 text-rose-300">Code-Based Automation</th>
+                  <th class="px-4 py-3 border-b border-slate-800 text-emerald-300">SentinAI Prompt-Based Testing</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 text-slate-300">
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-white">UI Revamp Maintenance</td>
+                  <td class="px-4 py-3">High — structure changes break selectors; maintainers must rewrite whole scripts.</td>
+                  <td class="px-4 py-3">Low — intent is described in natural language and adapts smoothly to UI changes.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-white">Authoring Speed</td>
+                  <td class="px-4 py-3">Slow — requires writing, debugging, and reviewing test code.</td>
+                  <td class="px-4 py-3">Fast — prompt the scenario and let the Thinking Model structure the steps.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-white">Validation Reasoning</td>
+                  <td class="px-4 py-3">Cryptic stack traces and assertion errors.</td>
+                  <td class="px-4 py-3">Clear, step-by-step AI reasoning logs anyone on the team can read.</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-semibold text-white">Edge-Case Discovery</td>
+                  <td class="px-4 py-3">Only checks what the developer explicitly coded.</td>
+                  <td class="px-4 py-3">Agent asks clarifying questions to cover missing inputs and edge cases.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Quick Start Guide -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-white">Quick Start Guide</h3>
+          <ol class="list-decimal list-inside text-xs text-slate-300 space-y-2 leading-relaxed">
+            <li>Click <strong>Set / Manage Folder</strong> in the sidebar to choose a local folder where <code class="font-mono text-indigo-300">sentinai-data.json</code> will be read and saved.</li>
+            <li>Create your first <strong>Project / Space</strong> in the sidebar switcher or the <strong>Projects &amp; Spaces</strong> menu.</li>
+            <li>Open <strong>AI Model Settings</strong> to connect your Gemini, Claude, or GPT API keys (stored locally in your browser only).</li>
+            <li>Go to <strong>Agent Task</strong>, prompt a scenario, answer any clarifying question, inspect the dual-model trace, and click <strong>Save to Test Cases</strong>.</li>
+            <li>Organize saved cases into <strong>Test Suites</strong>, schedule them in <strong>Automation</strong>, and track remaining work in the project's <strong>QA To-Do List</strong>.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== LOCAL FOLDER PROMPT MODAL ==================== -->
+  <div id="folder-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Local Save Folder</h2>
+          <p class="text-xs text-slate-400">Read and save all SentinAI test files locally on your computer</p>
+        </div>
+        <button onclick="closeFolderModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <div class="p-6 space-y-4 text-xs">
+        <p class="text-slate-300 leading-relaxed">
+          SentinAI Test starts empty and stores your projects, test cases, suites, automations, and to-do items in <code class="font-mono text-indigo-300 bg-slate-950 px-1.5 py-0.5 rounded">sentinai-data.json</code> inside a folder you choose.
+        </p>
+        <button onclick="pickLocalFolder()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors">
+          Select Local Save Folder
+        </button>
+        <div class="border-t border-slate-800 pt-4 space-y-2">
+          <p class="text-[11px] text-slate-400 font-semibold uppercase tracking-wider">Fallback Mode (Import / Export JSON)</p>
+          <p class="text-[11px] text-slate-500">If your browser or preview iframe blocks direct folder access, use JSON Import/Export or continue with automatic browser storage.</p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="document.getElementById('import-json-input').click()" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold">Import JSON</button>
+            <button onclick="exportJsonFile()" class="py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold">Export JSON</button>
+            <input id="import-json-input" type="file" accept=".json" class="hidden" onchange="importJsonFile(event)" />
+          </div>
+        </div>
+      </div>
+      <div class="px-6 py-3 border-t border-slate-800 bg-slate-950/60 flex justify-end">
+        <button onclick="closeFolderModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AI MODEL SETTINGS MODAL ==================== -->
+  <div id="model-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">AI Model Settings</h2>
+          <p class="text-xs text-slate-400">Assign Thinking &amp; Execution models and connect API keys locally</p>
+        </div>
+        <button onclick="closeModelModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3">
+            <div class="font-bold text-amber-300">Thinking Model</div>
+            <select id="cfg-thinking-model" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white"></select>
+            <select id="cfg-thinking-effort" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+              <option value="Minimal">Minimal (Default)</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+          <div class="p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/5 space-y-3">
+            <div class="font-bold text-indigo-300">Execution Model</div>
+            <select id="cfg-exec-model" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white"></select>
+            <select id="cfg-exec-effort" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white">
+              <option value="Minimal">Minimal</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium (Default)</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Provider API Keys (saved in browser localStorage only)</div>
+          <input id="key-gemini" type="password" placeholder="Google Gemini API Key (AIzaSy...)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-white" />
+          <input id="key-claude" type="password" placeholder="Anthropic Claude API Key (sk-ant-...)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-white" />
+          <input id="key-gpt" type="password" placeholder="OpenAI GPT API Key (sk-proj-...)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-white" />
+        </div>
+      </div>
+      <div class="px-6 py-3 border-t border-slate-800 bg-slate-950/60 flex justify-end gap-2">
+        <button onclick="closeModelModal()" class="px-4 py-2 rounded-lg text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+        <button onclick="saveModelSettings()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROJECT MODAL ==================== -->
+  <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Create Project / Space</h3>
+        <button onclick="closeProjectModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <input id="new-project-name" type="text" placeholder="Project name (e.g., Web Checkout App)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <textarea id="new-project-desc" rows="2" placeholder="Description or scope..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea>
+        <input id="new-project-env" type="text" placeholder="Environment URL / notes (optional)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+      </div>
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/60 flex justify-end gap-2">
+        <button onclick="closeProjectModal()" class="px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+        <button onclick="createProject()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SUITE MODAL ==================== -->
+  <div id="suite-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">New Test Suite</h3>
+        <button onclick="closeSuiteModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <input id="new-suite-name" type="text" placeholder="Suite name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <textarea id="new-suite-desc" rows="2" placeholder="Description..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea>
+        <div id="new-suite-cases-list" class="max-h-40 overflow-y-auto space-y-1 border border-slate-800 rounded-lg p-2.5"></div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/60 flex justify-end gap-2">
+        <button onclick="closeSuiteModal()" class="px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+        <button onclick="createSuite()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Create Suite</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AUTOMATION MODAL ==================== -->
+  <div id="auto-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">New Automation Job</h3>
+        <button onclick="closeAutoModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <input id="new-auto-name" type="text" placeholder="Job name" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        <select id="new-auto-suite" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></select>
+        <select id="new-auto-freq" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
+          <option value="Hourly (0 * * * *)">Hourly</option>
+          <option value="Daily at 02:00 (0 2 * * *)">Daily at 02:00</option>
+          <option value="Weekly (0 3 * * 1)">Weekly</option>
+        </select>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/60 flex justify-end gap-2">
+        <button onclick="closeAutoModal()" class="px-3 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+        <button onclick="createAutomation()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CASE DETAIL DRAWER ==================== -->
+  <div id="case-drawer-backdrop" onclick="closeCaseDrawer()" class="fixed inset-0 bg-black/60 z-40 hidden"></div>
+  <aside id="case-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-lg bg-slate-900 border-l border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+      <div>
+        <h3 id="drawer-title" class="text-sm font-bold text-white">Test Case</h3>
+        <p id="drawer-id" class="text-[11px] font-mono text-slate-400"></p>
+      </div>
+      <button onclick="closeCaseDrawer()" class="text-slate-400 hover:text-white p-1">✕</button>
+    </div>
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs"></div>
+    <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/60 flex justify-between">
+      <button id="drawer-delete-btn" class="text-xs font-semibold text-rose-400 hover:text-rose-300">Delete</button>
+      <button id="drawer-rerun-btn" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Re-run with Agent</button>
+    </div>
+  </aside>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'sentinai_local_workspace_v2';
+    const DATA_FILENAME = 'sentinai-data.json';
+
+    const AVAILABLE_MODELS = [
+      'Gemini 3.5 Flash-Lite', 'Gemini 3.8 Flash', 'Gemini 2.5 Pro',
+      'Claude 3.7 Sonnet', 'Claude 3.5 Haiku',
+      'GPT-4o', 'GPT-4.1 Mini'
+    ];
+
+    // Completely empty initial state (no mock test cases, suites, or automations)
+    const emptyWorkspace = () => ({
+      activeProjectId: '',
+      projects: [],
+      testCases: [],
+      suites: [],
+      automations: [],
+      todos: [],
+      recentRuns: [],
+      settings: {
+        thinkingModel: 'Gemini 3.5 Flash-Lite',
+        thinkingEffort: 'Minimal',
+        execModel: 'Gemini 3.8 Flash',
+        execEffort: 'Medium',
+        keys: { gemini: '', claude: '', gpt: '' }
+      }
+    });
+
+    let state = loadLocalCache();
+    let dirHandle = null;
+    let currentView = 'dashboard';
+    let currentTestTab = 'cases';
+    let todoFilter = 'all';
+    let statusChart = null;
+    let trendChart = null;
+    let agentSession = { stage: 'idle', prompt: '', clarification: '', generatedCase: null };
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...emptyWorkspace(), ...parsed, settings: { ...emptyWorkspace().settings, ...(parsed.settings || {}) } };
+        }
+      } catch (e) {}
+      return emptyWorkspace();
+    }
+
+    function persistState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (dirHandle) saveToLocalFolder(false);
+      updateSidebarUI();
+    }
+
+    // ==================== FILE SYSTEM ACCESS API ====================
+    async function pickLocalFolder() {
+      if (!window.showDirectoryPicker) {
+        showToast('Direct folder access is not supported here. Use Import/Export JSON below.', 'info');
+        return;
+      }
+      try {
+        dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        updateFolderStatus(true, dirHandle.name);
+        await reloadFromLocalFolder();
+        closeFolderModal();
+      } catch (err) {
+        if (err && err.name !== 'AbortError') showToast('Could not open folder.', 'error');
+      }
+    }
+
+    async function reloadFromLocalFolder() {
+      if (!dirHandle) { openFolderModal(); return; }
+      try {
+        const fileHandle = await dirHandle.getFileHandle(DATA_FILENAME, { create: false });
+        const file = await fileHandle.getFile();
+        const text = await file.text();
+        const loaded = JSON.parse(text);
+        state = { ...emptyWorkspace(), ...loaded, settings: state.settings };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        refreshAll();
+        showToast(`Loaded ${DATA_FILENAME} from "${dirHandle.name}"`, 'success');
+      } catch (err) {
+        // File doesn't exist yet -> create it
+        await saveToLocalFolder(true);
+      }
+    }
+
+    async function saveToLocalFolder(notify = false) {
+      if (!dirHandle) {
+        if (notify) showToast('No folder connected. Saved to browser storage.', 'info');
+        return;
+      }
+      try {
+        const fileHandle = await dirHandle.getFileHandle(DATA_FILENAME, { create: true });
+        const writable = await fileHandle.createWritable();
+        const payload = { ...state, settings: { ...state.settings, keys: { gemini: '', claude: '', gpt: '' } } };
+        await writable.write(JSON.stringify(payload, null, 2));
+        await writable.close();
+        if (notify) showToast(`Saved ${DATA_FILENAME} to "${dirHandle.name}"`, 'success');
+      } catch (err) {
+        if (notify) showToast('Failed to write to local folder.', 'error');
+      }
+    }
+
+    function exportJsonFile() {
+      const payload = { ...state, settings: { ...state.settings, keys: { gemini: '', claude: '', gpt: '' } } };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = DATA_FILENAME;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${DATA_FILENAME}`, 'success');
+    }
+
+    function importJsonFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const loaded = JSON.parse(String(reader.result));
+          state = { ...emptyWorkspace(), ...loaded, settings: state.settings };
+          persistState();
+          refreshAll();
+          closeFolderModal();
+          showToast('Imported workspace JSON!', 'success');
+        } catch (e) {
+          showToast('Invalid JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function updateFolderStatus(connected, name) {
+      document.getElementById('folder-status-dot').className = `w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-400 animate-pulse-dot' : 'bg-amber-400'}`;
+      document.getElementById('folder-mode-badge').textContent = connected ? 'Connected' : 'Fallback';
+      document.getElementById('folder-status-text').textContent = connected ? name : 'Not connected';
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigate(view, subtab = null) {
+      currentView = view;
+      if (subtab) currentTestTab = subtab;
+      ['dashboard', 'agent', 'test', 'projects', 'docs'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.nav === view;
+        b.classList.toggle('bg-indigo-600/20', active);
+        b.classList.toggle('text-white', active);
+      });
+      document.querySelectorAll('.subnav-btn').forEach(b => {
+        const active = view === 'test' && b.dataset.subnav === currentTestTab;
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-slate-800', active);
+      });
+      const titles = {
+        dashboard: ['Dashboard', 'Overview of your active project’s test cases, suites & progress'],
+        agent: ['Agent Task', 'Prompt the dual-model AI agent to design and execute tests'],
+        test: ['Test Management', 'Test Cases, Test Suites & Automation scoped to active project'],
+        projects: ['Projects & Spaces', 'Manage separate test projects and per-project QA To-Do Lists'],
+        docs: ['Documentation', 'App concept, dual-model architecture & benefits of AI prompt testing']
+      };
+      document.getElementById('topbar-title').textContent = titles[view][0];
+      document.getElementById('topbar-subtitle').textContent = titles[view][1];
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'test') renderTestSubtab(currentTestTab);
+      if (view === 'projects') renderProjectsView();
+      toggleMobileSidebar(false);
+    }
+
+    function toggleTestSubmenu() {
+      document.getElementById('test-submenu').classList.toggle('hidden');
+      document.getElementById('test-submenu-chevron').classList.toggle('-rotate-90');
+    }
+
+    function toggleMobileSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('sidebar-backdrop').classList.toggle('hidden', !open);
+    }
+
+    // ==================== PROJECT HELPERS ====================
+    function activeProject() {
+      return state.projects.find(p => p.id === state.activeProjectId) || null;
+    }
+
+    function scoped(list) {
+      if (!state.activeProjectId) return list;
+      return list.filter(x => x.projectId === state.activeProjectId);
+    }
+
+    function switchProject(id) {
+      state.activeProjectId = id;
+      persistState();
+      refreshAll();
+    }
+
+    function updateSidebarUI() {
+      const switcher = document.getElementById('project-switcher');
+      if (!state.projects.length) {
+        switcher.innerHTML = `<option value="">No project created</option>`;
+      } else {
+        switcher.innerHTML = state.projects.map(p => `<option value="${p.id}" ${p.id === state.activeProjectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+      }
+      document.getElementById('sidebar-cases-count').textContent = scoped(state.testCases).length;
+      document.getElementById('sidebar-suites-count').textContent = scoped(state.suites).length;
+      document.getElementById('sidebar-auto-count').textContent = scoped(state.automations).length;
+      document.getElementById('sidebar-todos-count').textContent = scoped(state.todos).filter(t => !t.done).length;
+      const ap = activeProject();
+      document.getElementById('agent-active-project').textContent = ap ? ap.name : 'Default (Unassigned)';
+      document.getElementById('todo-active-project-name').textContent = ap ? ap.name : 'All / Unassigned';
+      document.getElementById('badge-thinking-model').textContent = `Thinking: ${state.settings.thinkingModel} (${state.settings.thinkingEffort})`;
+      document.getElementById('badge-exec-model').textContent = `Exec: ${state.settings.execModel} (${state.settings.execEffort})`;
+    }
+
+    function refreshAll() {
+      updateSidebarUI();
+      if (currentView === 'dashboard') renderDashboard();
+      if (currentView === 'test') renderTestSubtab(currentTestTab);
+      if (currentView === 'projects') renderProjectsView();
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboard() {
+      const cases = scoped(state.testCases);
+      const suites = scoped(state.suites);
+      const autos = scoped(state.automations);
+      const todos = scoped(state.todos);
+      const runs = scoped(state.recentRuns);
+
+      document.getElementById('dashboard-no-project').classList.toggle('hidden', state.projects.length > 0);
+      const passed = cases.filter(c => c.status === 'passed').length;
+      const failed = cases.filter(c => c.status === 'failed').length;
+      const passRate = cases.length ? Math.round((passed / cases.length) * 100) : 0;
+
+      document.getElementById('kpi-total-cases').textContent = cases.length;
+      document.getElementById('kpi-total-suites').textContent = suites.length;
+      document.getElementById('kpi-total-jobs').textContent = autos.length;
+      document.getElementById('kpi-active-jobs').textContent = autos.filter(a => a.active).length;
+      document.getElementById('kpi-pass-rate').textContent = `${passRate}%`;
+      document.getElementById('kpi-pass-bar').style.width = `${passRate}%`;
+      document.getElementById('kpi-open-todos').textContent = todos.filter(t => !t.done).length;
+
+      const tbody = document.getElementById('dashboard-recent-runs');
+      if (!runs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-500">No execution runs recorded yet. Run a scenario in Agent Task or execute a Test Suite.</td></tr>`;
+      } else {
+        tbody.innerHTML = runs.slice(0, 8).map(r => `
+          <tr>
+            <td class="px-5 py-3 font-medium text-white">${escapeHtml(r.name)}</td>
+            <td class="px-4 py-3 text-slate-400">${escapeHtml(r.source)}</td>
+            <td class="px-4 py-3">${statusBadge(r.status)}</td>
+            <td class="px-4 py-3 font-mono text-slate-400">${escapeHtml(r.duration)}</td>
+            <td class="px-5 py-3 text-right text-slate-500">${escapeHtml(r.time)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Charts
+      document.getElementById('statusChart-empty').classList.toggle('hidden', cases.length > 0);
+      if (statusChart) statusChart.destroy();
+      statusChart = new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: { labels: ['Passed', 'Failed'], datasets: [{ data: [passed, failed], backgroundColor: ['#10b981', '#f43f5e'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 11 } } } } }
+      });
+
+      document.getElementById('trendChart-empty').classList.toggle('hidden', runs.length > 0);
+      if (trendChart) trendChart.destroy();
+      const recentSlice = runs.slice(0, 10).reverse();
+      trendChart = new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+          labels: recentSlice.map((_, i) => `Run ${i + 1}`),
+          datasets: [{ label: 'Pass (1) / Fail (0)', data: recentSlice.map(r => r.status === 'passed' ? 1 : 0), borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.15)', fill: true, tension: 0.3 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 1, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }, x: { ticks: { color: '#94a3b8' }, grid: { display: false } } }, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+      });
+    }
+
+    // ==================== AGENT TASK ====================
+    function startNewAgentTask() { resetAgentWorkspace(); navigate('agent'); }
+
+    function resetAgentWorkspace() {
+      agentSession = { stage: 'idle', prompt: '', clarification: '', generatedCase: null };
+      document.getElementById('agent-chat-messages').innerHTML = `<div class="bg-slate-800/80 text-slate-200 rounded-2xl rounded-tl-xs px-3.5 py-2.5 max-w-[90%]">Describe a test scenario and I will coordinate the <strong>Thinking Model</strong> and <strong>Execution Model</strong> to validate it.</div>`;
+      document.getElementById('agent-quick-replies').innerHTML = '';
+      document.getElementById('agent-starter-prompts').classList.remove('hidden');
+      document.getElementById('inspector-empty').classList.remove('hidden');
+      document.getElementById('phase-thinking-card').classList.add('hidden');
+      document.getElementById('phase-exec-card').classList.add('hidden');
+      document.getElementById('save-to-cases-btn').disabled = true;
+      setAgentStatus('Idle', 'slate');
+    }
+
+    function appendChat(role, html) {
+      const box = document.getElementById('agent-chat-messages');
+      const div = document.createElement('div');
+      div.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+      div.innerHTML = `<div class="${role === 'user' ? 'bg-indigo-600 text-white rounded-tr-xs' : 'bg-slate-800/80 text-slate-200 rounded-tl-xs'} rounded-2xl px-3.5 py-2.5 max-w-[90%] leading-relaxed">${html}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleAgentFormSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('agent-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendAgentPrompt(text);
+    }
+
+    function sendAgentPrompt(text) {
+      document.getElementById('agent-starter-prompts').classList.add('hidden');
+      document.getElementById('agent-quick-replies').innerHTML = '';
+      appendChat('user', escapeHtml(text));
+
+      if (agentSession.stage === 'idle' || agentSession.stage === 'complete') {
+        agentSession.prompt = text;
+        agentSession.stage = 'awaiting';
+        setAgentStatus('Awaiting Input', 'amber');
+        setTimeout(() => {
+          appendChat('agent', `Which environment and assertion level should I target for <strong>"${escapeHtml(text)}"</strong>?`);
+          const qr = document.getElementById('agent-quick-replies');
+          ['Staging • Strict assertions', 'QA Sandbox • Edge cases', 'Production • Read-only'].forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'px-2.5 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[11px] hover:bg-indigo-500/25';
+            btn.textContent = opt;
+            btn.onclick = () => sendAgentPrompt(opt);
+            qr.appendChild(btn);
+          });
+        }, 300);
+      } else {
+        agentSession.clarification = text;
+        runDualModel();
+      }
+    }
+
+    function runDualModel() {
+      agentSession.stage = 'running';
+      document.getElementById('inspector-empty').classList.add('hidden');
+      document.getElementById('phase-thinking-card').classList.remove('hidden');
+      document.getElementById('phase-exec-card').classList.add('hidden');
+      document.getElementById('phase1-status').textContent = 'Thinking...';
+      document.getElementById('phase1-content').innerHTML = 'Analyzing scenario and building resilient test plan...';
+      setAgentStatus('Thinking', 'amber');
+
+      const plan = `Validate "${agentSession.prompt}" in (${agentSession.clarification}). Check UI intent rather than brittle DOM selectors, assert expected responses, and confirm clean state.`;
+      const steps = [
+        { name: 'Initialize target context', detail: `Environment: ${agentSession.clarification}` },
+        { name: 'Execute primary scenario intent', detail: `Action verified for "${agentSession.prompt}"` },
+        { name: 'Assert response & UI feedback', detail: 'Actual matched expected outcome.' }
+      ];
+
+      setTimeout(() => {
+        document.getElementById('phase1-status').textContent = 'Plan Ready ✓';
+        document.getElementById('phase1-content').innerHTML = `<div><strong>Plan:</strong> ${escapeHtml(plan)}</div>`;
+        document.getElementById('phase-exec-card').classList.remove('hidden');
+        document.getElementById('phase2-status').textContent = 'Executing...';
+        const stepsBox = document.getElementById('phase2-steps');
+        stepsBox.innerHTML = '';
+        setAgentStatus('Executing', 'indigo');
+
+        steps.forEach((s, i) => {
+          setTimeout(() => {
+            stepsBox.innerHTML += `<div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 flex justify-between gap-2"><div><div class="text-white font-semibold">${i + 1}. ${escapeHtml(s.name)}</div><div class="text-slate-400">${escapeHtml(s.detail)}</div></div><span class="text-emerald-400 font-bold text-[10px]">PASS</span></div>`;
+            if (i === steps.length - 1) {
+              document.getElementById('phase2-status').textContent = 'All Passed ✓';
+              setAgentStatus('Passed (3/3)', 'emerald');
+              agentSession.stage = 'complete';
+              agentSession.generatedCase = {
+                id: 'TC-' + Math.floor(100 + Math.random() * 899),
+                projectId: state.activeProjectId,
+                title: agentSession.prompt.slice(0, 56),
+                prompt: agentSession.prompt,
+                tags: ['ai-generated'],
+                status: 'passed',
+                thinkingModel: `${state.settings.thinkingModel} (${state.settings.thinkingEffort})`,
+                execModel: `${state.settings.execModel} (${state.settings.execEffort})`,
+                plan,
+                steps: steps.map(st => ({ ...st, status: 'passed' })),
+                duration: '2.8s',
+                updatedAt: new Date().toLocaleTimeString()
+              };
+              state.recentRuns.unshift({ projectId: state.activeProjectId, name: agentSession.generatedCase.title, source: 'Agent Task', status: 'passed', duration: '2.8s', time: 'Just now' });
+              document.getElementById('save-to-cases-btn').disabled = false;
+              persistState();
+              appendChat('agent', '✅ All checks passed! Click <strong>Save to Test Cases</strong> to store this scenario in your active project and local folder.');
+            }
+          }, (i + 1) * 450);
+        });
+      }, 650);
+    }
+
+    function saveAgentTestToCases() {
+      if (!agentSession.generatedCase) return;
+      state.testCases.unshift(agentSession.generatedCase);
+      agentSession.generatedCase = null;
+      document.getElementById('save-to-cases-btn').disabled = true;
+      persistState();
+      showToast('Saved test case to active project!', 'success');
+    }
+
+    function setAgentStatus(label, color) {
+      const el = document.getElementById('agent-status-badge');
+      const map = { slate: 'bg-slate-800 text-slate-400', amber: 'bg-amber-500/20 text-amber-300', indigo: 'bg-indigo-500/20 text-indigo-300', emerald: 'bg-emerald-500/20 text-emerald-300' };
+      el.className = `text-[10px] font-semibold px-2.5 py-1 rounded-full ${map[color] || map.slate}`;
+      el.textContent = label;
+    }
+
+    // ==================== TEST SUB-MODULES ====================
+    function renderTestSubtab(tab) {
+      document.querySelectorAll('.test-tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('bg-indigo-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      ['cases', 'suites', 'automation'].forEach(t => document.getElementById(`test-tab-${t}`).classList.toggle('hidden', t !== tab));
+      const act = document.getElementById('test-header-actions');
+      if (tab === 'cases') {
+        act.innerHTML = `<button onclick="startNewAgentTask()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+ Create via Agent</button>`;
+        renderTestCases();
+      } else if (tab === 'suites') {
+        act.innerHTML = `<button onclick="openSuiteModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+ New Suite</button>`;
+        renderTestSuites();
+      } else {
+        act.innerHTML = `<button onclick="openAutoModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+ New Schedule</button>`;
+        renderAutomation();
+      }
+    }
+
+    function renderTestCases() {
+      const q = (document.getElementById('cases-search')?.value || '').toLowerCase();
+      const f = document.getElementById('cases-filter-status')?.value || 'all';
+      const list = scoped(state.testCases).filter(c => (c.title.toLowerCase().includes(q) || c.prompt.toLowerCase().includes(q)) && (f === 'all' || c.status === f));
+      const tbody = document.getElementById('test-cases-tbody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">No test cases yet. Run a scenario in Agent Task and save it here.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(c => `
+        <tr onclick="openCaseDrawer('${c.id}')" class="hover:bg-slate-800/50 cursor-pointer">
+          <td class="px-5 py-3"><div class="font-semibold text-white">${escapeHtml(c.title)}</div><div class="text-[10px] font-mono text-slate-500">${c.id} • ${c.updatedAt}</div></td>
+          <td class="px-4 py-3">${(c.tags || []).map(t => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] mr-1">${escapeHtml(t)}</span>`).join('')}</td>
+          <td class="px-4 py-3 font-mono text-[10px] text-slate-400">${escapeHtml(c.thinkingModel.split(' ')[0])} → ${escapeHtml(c.execModel.split(' ')[0])}</td>
+          <td class="px-4 py-3">${statusBadge(c.status)}</td>
+          <td class="px-5 py-3 text-right text-indigo-400 font-semibold">Inspect</td>
+        </tr>
+      `).join('');
+    }
+
+    function openCaseDrawer(id) {
+      const c = state.testCases.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('drawer-title').textContent = c.title;
+      document.getElementById('drawer-id').textContent = `${c.id} • ${c.duration}`;
+      document.getElementById('drawer-body').innerHTML = `
+        <div class="space-y-3">
+          <div>${statusBadge(c.status)}</div>
+          <div class="p-3 rounded-lg bg-slate-950 border border-slate-800"><div class="text-[10px] uppercase text-slate-400 mb-1">Prompt</div><div class="text-slate-200">${escapeHtml(c.prompt)}</div></div>
+          <div class="p-3 rounded-lg bg-amber-500/5 border border-amber-500/20"><div class="text-[10px] uppercase text-amber-300 mb-1">Thinking Plan</div><div class="text-slate-300">${escapeHtml(c.plan)}</div></div>
+          <div class="space-y-2">${(c.steps || []).map((s, i) => `<div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800"><div class="font-semibold text-white">${i + 1}. ${escapeHtml(s.name)}</div><div class="text-slate-400 font-mono text-[10px]">${escapeHtml(s.detail)}</div></div>`).join('')}</div>
+        </div>
+      `;
+      document.getElementById('drawer-delete-btn').onclick = () => { state.testCases = state.testCases.filter(x => x.id !== id); persistState(); closeCaseDrawer(); renderTestCases(); showToast('Deleted test case.', 'info'); };
+      document.getElementById('drawer-rerun-btn').onclick = () => { closeCaseDrawer(); startNewAgentTask(); sendAgentPrompt(c.prompt); };
+      document.getElementById('case-drawer-backdrop').classList.remove('hidden');
+      document.getElementById('case-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeCaseDrawer() {
+      document.getElementById('case-drawer-backdrop').classList.add('hidden');
+      document.getElementById('case-drawer').classList.add('translate-x-full');
+    }
+
+    function renderTestSuites() {
+      const grid = document.getElementById('test-suites-grid');
+      const list = scoped(state.suites);
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-dashed border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500">No test suites yet. Click "+ New Suite" to group your test cases.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(s => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div><div class="flex justify-between gap-2"><h3 class="text-sm font-bold text-white">${escapeHtml(s.name)}</h3><span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">${s.caseIds.length} cases</span></div><p class="text-xs text-slate-400 mt-1">${escapeHtml(s.description)}</p></div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-800"><span class="text-[11px] text-slate-400">Last: ${escapeHtml(s.lastRun)}</span><button onclick="runSuite('${s.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Run</button></div>
+        </div>
+      `).join('');
+    }
+
+    function runSuite(id) {
+      const s = state.suites.find(x => x.id === id);
+      if (!s) return;
+      s.lastRun = `Passed (${s.caseIds.length}/${s.caseIds.length})`;
+      state.recentRuns.unshift({ projectId: state.activeProjectId, name: s.name, source: 'Suite Run', status: 'passed', duration: '4.2s', time: 'Just now' });
+      persistState();
+      renderTestSuites();
+      showToast(`Suite "${s.name}" completed!`, 'success');
+    }
+
+    function openSuiteModal() {
+      const cases = scoped(state.testCases);
+      document.getElementById('new-suite-cases-list').innerHTML = cases.length
+        ? cases.map(c => `<label class="flex items-center gap-2 text-slate-200"><input type="checkbox" value="${c.id}" class="suite-case-cb" checked /><span>${escapeHtml(c.title)}</span></label>`).join('')
+        : `<div class="text-slate-500 text-[11px]">No test cases in this project yet.</div>`;
+      document.getElementById('suite-modal').classList.replace('hidden', 'flex');
+    }
+    function closeSuiteModal() { document.getElementById('suite-modal').classList.replace('flex', 'hidden'); }
+    function createSuite() {
+      const name = document.getElementById('new-suite-name').value.trim();
+      if (!name) return showToast('Enter a suite name.', 'error');
+      const caseIds = Array.from(document.querySelectorAll('.suite-case-cb:checked')).map(el => el.value);
+      state.suites.push({ id: 'SU-' + Date.now(), projectId: state.activeProjectId, name, description: document.getElementById('new-suite-desc').value.trim(), caseIds, lastRun: 'Not run' });
+      document.getElementById('new-suite-name').value = '';
+      document.getElementById('new-suite-desc').value = '';
+      persistState();
+      closeSuiteModal();
+      renderTestSuites();
+      showToast(`Created suite "${name}"`, 'success');
+    }
+
+    function renderAutomation() {
+      const tbody = document.getElementById('automation-tbody');
+      const list = scoped(state.automations);
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">No automation jobs scheduled yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(a => {
+        const s = state.suites.find(x => x.id === a.suiteId);
+        return `<tr><td class="px-5 py-3 font-semibold text-white">${escapeHtml(a.name)}</td><td class="px-4 py-3 text-slate-300">${escapeHtml(s ? s.name : 'All')}</td><td class="px-4 py-3 font-mono text-[10px] text-slate-400">${escapeHtml(a.frequency)}</td><td class="px-4 py-3">${a.active ? statusBadge('passed') : '<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px]">Paused</span>'}</td><td class="px-5 py-3 text-right"><button onclick="toggleAuto('${a.id}')" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold">${a.active ? 'Pause' : 'Resume'}</button></td></tr>`;
+      }).join('');
+    }
+    function toggleAuto(id) { const a = state.automations.find(x => x.id === id); if (a) { a.active = !a.active; persistState(); renderAutomation(); } }
+    function openAutoModal() {
+      const suites = scoped(state.suites);
+      document.getElementById('new-auto-suite').innerHTML = suites.length ? suites.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('') : `<option value="">All Project Cases</option>`;
+      document.getElementById('auto-modal').classList.replace('hidden', 'flex');
+    }
+    function closeAutoModal() { document.getElementById('auto-modal').classList.replace('flex', 'hidden'); }
+    function createAutomation() {
+      const name = document.getElementById('new-auto-name').value.trim();
+      if (!name) return showToast('Enter a job name.', 'error');
+      state.automations.push({ id: 'AU-' + Date.now(), projectId: state.activeProjectId, name, suiteId: document.getElementById('new-auto-suite').value, frequency: document.getElementById('new-auto-freq').value, active: true });
+      document.getElementById('new-auto-name').value = '';
+      persistState();
+      closeAutoModal();
+      renderAutomation();
+      showToast(`Scheduled "${name}"`, 'success');
+    }
+
+    // ==================== PROJECTS & TO-DO LIST ====================
+    function openProjectModal() { document.getElementById('project-modal').classList.replace('hidden', 'flex'); }
+    function closeProjectModal() { document.getElementById('project-modal').classList.replace('flex', 'hidden'); }
+    function createProject() {
+      const name = document.getElementById('new-project-name').value.trim();
+      if (!name) return showToast('Enter a project name.', 'error');
+      const id = 'PRJ-' + Date.now();
+      state.projects.push({ id, name, description: document.getElementById('new-project-desc').value.trim(), env: document.getElementById('new-project-env').value.trim() });
+      state.activeProjectId = id;
+      document.getElementById('new-project-name').value = '';
+      document.getElementById('new-project-desc').value = '';
+      document.getElementById('new-project-env').value = '';
+      persistState();
+      closeProjectModal();
+      refreshAll();
+      showToast(`Created project "${name}"`, 'success');
+    }
+
+    function deleteProject(id) {
+      state.projects = state.projects.filter(p => p.id !== id);
+      if (state.activeProjectId === id) state.activeProjectId = state.projects[0]?.id || '';
+      persistState();
+      refreshAll();
+      showToast('Project removed.', 'info');
+    }
+
+    function renderProjectsView() {
+      const grid = document.getElementById('projects-grid');
+      if (!state.projects.length) {
+        grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-dashed border-slate-800 rounded-xl p-8 text-center text-xs text-slate-500">No projects yet. Create one to separate your test suites and to-do lists.</div>`;
+      } else {
+        grid.innerHTML = state.projects.map(p => `
+          <div class="bg-slate-900 border ${p.id === state.activeProjectId ? 'border-indigo-500' : 'border-slate-800'} rounded-xl p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="text-sm font-bold text-white">${escapeHtml(p.name)}</h3>
+              ${p.id === state.activeProjectId ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-semibold">Active</span>' : `<button onclick="switchProject('${p.id}')" class="text-[10px] font-semibold text-indigo-400 hover:text-indigo-300">Switch</button>`}
+            </div>
+            <p class="text-xs text-slate-400">${escapeHtml(p.description || 'No description')}</p>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-[10px] text-slate-500">
+              <span class="truncate font-mono">${escapeHtml(p.env || 'No env URL')}</span>
+              <button onclick="deleteProject('${p.id}')" class="text-rose-400 hover:text-rose-300">Delete</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      renderTodos();
+    }
+
+    function setTodoFilter(f) { todoFilter = f; renderTodos(); }
+
+    function addTodo(e) {
+      e.preventDefault();
+      const input = document.getElementById('todo-input');
+      const text = input.value.trim();
+      if (!text) return;
+      state.todos.unshift({
+        id: 'TD-' + Date.now(),
+        projectId: state.activeProjectId,
+        text,
+        priority: document.getElementById('todo-priority').value,
+        category: document.getElementById('todo-category').value.trim() || 'General',
+        done: false
+      });
+      input.value = '';
+      document.getElementById('todo-category').value = '';
+      persistState();
+      renderTodos();
+    }
+
+    function toggleTodo(id) { const t = state.todos.find(x => x.id === id); if (t) { t.done = !t.done; persistState(); renderTodos(); } }
+    function deleteTodo(id) { state.todos = state.todos.filter(x => x.id !== id); persistState(); renderTodos(); }
+
+    function renderTodos() {
+      document.querySelectorAll('.todo-filter-btn').forEach(b => {
+        const active = b.dataset.todoFilter === todoFilter;
+        b.classList.toggle('bg-indigo-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      const list = scoped(state.todos).filter(t => todoFilter === 'all' || (todoFilter === 'active' ? !t.done : t.done));
+      const box = document.getElementById('todo-list-container');
+      if (!list.length) {
+        box.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">No to-do items for this view.</div>`;
+        return;
+      }
+      const pColor = { High: 'bg-rose-500/20 text-rose-300', Medium: 'bg-amber-500/20 text-amber-300', Low: 'bg-slate-700 text-slate-300' };
+      box.innerHTML = list.map(t => `
+        <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-800/40">
+          <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="rounded border-slate-600 bg-slate-900 text-indigo-600" />
+            <span class="text-xs truncate ${t.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(t.text)}</span>
+          </label>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">${escapeHtml(t.category)}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${pColor[t.priority] || pColor.Low}">${t.priority}</span>
+            <button onclick="deleteTodo('${t.id}')" class="text-slate-500 hover:text-rose-400 text-xs">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== MODALS & HELPERS ====================
+    function openFolderModal() { document.getElementById('folder-modal').classList.replace('hidden', 'flex'); }
+    function closeFolderModal() { document.getElementById('folder-modal').classList.replace('flex', 'hidden'); }
+
+    function openModelModal() {
+      const opts = AVAILABLE_MODELS.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('cfg-thinking-model').innerHTML = opts;
+      document.getElementById('cfg-exec-model').innerHTML = opts;
+      document.getElementById('cfg-thinking-model').value = state.settings.thinkingModel;
+      document.getElementById('cfg-thinking-effort').value = state.settings.thinkingEffort;
+      document.getElementById('cfg-exec-model').value = state.settings.execModel;
+      document.getElementById('cfg-exec-effort').value = state.settings.execEffort;
+      document.getElementById('key-gemini').value = state.settings.keys?.gemini || '';
+      document.getElementById('key-claude').value = state.settings.keys?.claude || '';
+      document.getElementById('key-gpt').value = state.settings.keys?.gpt || '';
+      document.getElementById('model-modal').classList.replace('hidden', 'flex');
+    }
+    function closeModelModal() { document.getElementById('model-modal').classList.replace('flex', 'hidden'); }
+    function saveModelSettings() {
+      state.settings.thinkingModel = document.getElementById('cfg-thinking-model').value;
+      state.settings.thinkingEffort = document.getElementById('cfg-thinking-effort').value;
+      state.settings.execModel = document.getElementById('cfg-exec-model').value;
+      state.settings.execEffort = document.getElementById('cfg-exec-effort').value;
+      state.settings.keys = {
+        gemini: document.getElementById('key-gemini').value.trim(),
+        claude: document.getElementById('key-claude').value.trim(),
+        gpt: document.getElementById('key-gpt').value.trim()
+      };
+      persistState();
+      closeModelModal();
+      showToast('AI Model Settings saved!', 'success');
+    }
+
+    function statusBadge(s) {
+      if (s === 'passed') return `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">Passed</span>`;
+      if (s === 'failed') return `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-semibold">Failed</span>`;
+      return `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-semibold">${escapeHtml(s)}</span>`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium animate-fade-in ${type === 'error' ? 'bg-rose-600 text-white border-rose-500' : 'bg-slate-800 text-white border-slate-700'}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSidebarUI();
+      resetAgentWorkspace();
+      navigate('dashboard');
+      // Prompt user to set a local save folder on first load
+      openFolderModal();
+    });
+  </script>
+</body>
+</html>
